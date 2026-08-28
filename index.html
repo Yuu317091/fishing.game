@@ -1,0 +1,615 @@
+```html
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>🎣 Fishing Adventure</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:linear-gradient(#70cfff 0 35%,#087fbd 35%);
+  overflow:hidden;
+}
+.game{
+  position:relative;
+  width:100%;
+  max-width:900px;
+  height:100vh;
+  margin:auto;
+  overflow:hidden;
+}
+
+/* ท้องฟ้า */
+.sun{
+  position:absolute;
+  width:80px;height:80px;
+  background:#ffe45c;
+  border-radius:50%;
+  top:55px;right:50px;
+}
+.cloud{
+  position:absolute;
+  width:120px;height:35px;
+  background:white;
+  border-radius:30px;
+  opacity:.9;
+}
+.cloud:before,.cloud:after{
+  content:"";
+  position:absolute;
+  background:white;
+  border-radius:50%;
+}
+.cloud:before{width:55px;height:55px;left:15px;top:-25px}
+.cloud:after{width:65px;height:65px;right:15px;top:-35px}
+
+/* UI */
+.ui{
+  position:absolute;
+  z-index:20;
+  top:12px;left:12px;right:12px;
+  display:flex;
+  justify-content:space-between;
+  gap:5px;
+}
+.box{
+  background:#000b;
+  color:white;
+  padding:9px 12px;
+  border-radius:12px;
+  font-weight:bold;
+}
+
+/* น้ำ */
+.water{
+  position:absolute;
+  bottom:0;
+  width:100%;
+  height:67%;
+  background:
+  repeating-linear-gradient(
+    0deg,
+    #087fbd 0px,
+    #087fbd 18px,
+    #119bd0 20px,
+    #119bd0 35px
+  );
+}
+.wave{
+  position:absolute;
+  top:-20px;
+  width:100%;
+  height:45px;
+  background:#42c4ed;
+  border-radius:50%;
+}
+
+/* เรือ */
+.boat{
+  position:absolute;
+  z-index:5;
+  left:50%;
+  bottom:59%;
+  transform:translateX(-50%);
+  width:190px;
+  height:65px;
+  background:#873f18;
+  border-radius:0 0 80px 80px;
+}
+.boat:before{
+  content:"";
+  position:absolute;
+  width:8px;height:105px;
+  background:#4e2917;
+  left:92px;top:-95px;
+}
+.boat:after{
+  content:"";
+  position:absolute;
+  border-left:70px solid transparent;
+  border-bottom:75px solid white;
+  left:99px;top:-90px;
+}
+
+/* เบ็ด */
+.line{
+  display:none;
+  position:absolute;
+  z-index:4;
+  width:2px;height:180px;
+  background:white;
+  left:calc(50% + 48px);
+  bottom:calc(59% - 180px);
+}
+.bobber{
+  display:none;
+  position:absolute;
+  z-index:6;
+  width:20px;height:20px;
+  background:#ff4545;
+  border:3px solid white;
+  border-radius:50%;
+  left:calc(50% + 38px);
+  bottom:calc(59% - 195px);
+}
+
+/* ปลาในน้ำ */
+.fish{
+  position:absolute;
+  font-size:42px;
+  animation:swim 5s infinite alternate ease-in-out;
+}
+.f1{top:25%;left:10%}
+.f2{top:50%;left:70%;animation-delay:1s}
+.f3{top:72%;left:30%;animation-delay:2s}
+@keyframes swim{
+  from{transform:translateX(-20px)}
+  to{transform:translateX(100px)}
+}
+
+/* ข้อความ */
+.message{
+  position:absolute;
+  z-index:20;
+  top:40%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  text-align:center;
+  color:white;
+  font-size:23px;
+  font-weight:bold;
+  text-shadow:2px 2px 4px #000;
+}
+
+/* ปุ่ม */
+.controls{
+  position:absolute;
+  z-index:30;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  gap:8px;
+  width:95%;
+  justify-content:center;
+}
+button{
+  border:0;
+  border-radius:14px;
+  padding:13px 18px;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+  background:#ffd43b;
+  box-shadow:0 5px #b58c00;
+}
+button:active{
+  transform:translateY(4px);
+  box-shadow:none;
+}
+#catchBtn{display:none;background:#ff4d4d;color:white}
+#shopBtn{background:#65df6c}
+
+/* หน้าต่าง */
+.panel{
+  display:none;
+  position:absolute;
+  z-index:100;
+  width:92%;
+  max-width:430px;
+  max-height:80vh;
+  overflow:auto;
+  left:50%;top:50%;
+  transform:translate(-50%,-50%);
+  background:#151515;
+  color:white;
+  padding:22px;
+  border-radius:20px;
+  box-shadow:0 0 30px #000;
+}
+.panel h2{text-align:center}
+.card{
+  background:#292929;
+  padding:10px;
+  margin:7px 0;
+  border-radius:10px;
+}
+.common{color:#ccc}
+.rare{color:#5bc0ff}
+.epic{color:#c77dff}
+.legendary{color:#ffd700}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+<div class="sun"></div>
+<div class="cloud" style="top:90px;left:50px"></div>
+<div class="cloud" style="top:160px;left:420px;transform:scale(.7)"></div>
+
+<div class="ui">
+  <div class="box">💰 <span id="money">0</span></div>
+  <div class="box">⭐ Lv.<span id="level">1</span></div>
+  <div class="box">🐟 <span id="count">0</span></div>
+</div>
+
+<div class="water">
+  <div class="wave"></div>
+  <div class="fish f1">🐟</div>
+  <div class="fish f2">🐠</div>
+  <div class="fish f3">🐡</div>
+</div>
+
+<div class="boat"></div>
+
+<div class="line" id="line"></div>
+<div class="bobber" id="bobber"></div>
+
+<div class="message" id="message">
+🎣 พร้อมตกปลา!
+</div>
+
+<div class="controls">
+  <button id="castBtn" onclick="cast()">🎣 โยนเบ็ด</button>
+  <button id="catchBtn" onclick="catchFish()">🐟 จับปลา!</button>
+  <button onclick="openPanel('shop')">🛒 ร้าน</button>
+  <button onclick="openPanel('quest')">📜 ภารกิจ</button>
+  <button onclick="openPanel('inventory')">🎒 ปลา</button>
+</div>
+
+<!-- ร้าน -->
+<div class="panel" id="shop">
+<h2>🛒 ร้านอุปกรณ์</h2>
+
+<div class="card">
+🎣 เบ็ดปัจจุบัน: Lv.<span id="shopLv">1</span>
+</div>
+
+<div class="card">
+💰 ราคาอัปเกรด:
+<b id="price">100</b>
+</div>
+
+<button onclick="upgrade()">⬆️ อัปเกรดเบ็ด</button>
+<button onclick="closePanels()">❌ ปิด</button>
+</div>
+
+<!-- ภารกิจ -->
+<div class="panel" id="quest">
+<h2>📜 ภารกิจ</h2>
+
+<div class="card">
+🎯 จับปลา 5 ตัว<br>
+รางวัล 💰 200
+</div>
+
+<div class="card">
+🎯 จับปลา 15 ตัว<br>
+รางวัล 💰 500
+</div>
+
+<div class="card">
+🎯 หา Legendary 1 ตัว<br>
+รางวัล 💰 1,000
+</div>
+
+<button onclick="closePanels()">❌ ปิด</button>
+</div>
+
+<!-- กระเป๋า -->
+<div class="panel" id="inventory">
+<h2>🎒 ปลาที่จับได้</h2>
+<div id="fishList">ยังไม่มีปลา</div>
+<button onclick="closePanels()">❌ ปิด</button>
+</div>
+
+</div>
+
+<script>
+
+let money=0;
+let level=1;
+let fishCount=0;
+
+let waiting=false;
+let fishReady=false;
+
+let upgradePrice=100;
+
+let fishBag=[];
+
+/* ปลา 20 ชนิด */
+
+const fishes=[
+ {name:"ปลาซิว",emoji:"🐟",rarity:"common",price:15},
+ {name:"ปลาตะเพียน",emoji:"🐟",rarity:"common",price:20},
+ {name:"ปลานิล",emoji:"🐟",rarity:"common",price:25},
+ {name:"ปลาทู",emoji:"🐟",rarity:"common",price:30},
+ {name:"ปลากะพง",emoji:"🐟",rarity:"common",price:35},
+
+ {name:"ปลาทอง",emoji:"🐠",rarity:"rare",price:70},
+ {name:"ปลาการ์ตูน",emoji:"🐠",rarity:"rare",price:90},
+ {name:"ปลาหมึก",emoji:"🦑",rarity:"rare",price:110},
+ {name:"ปูทะเล",emoji:"🦀",rarity:"rare",price:130},
+ {name:"ปลาปักเป้า",emoji:"🐡",rarity:"rare",price:150},
+
+ {name:"ปลามังกร",emoji:"🐉",rarity:"epic",price:300},
+ {name:"ปลาคริสตัล",emoji:"🐟",rarity:"epic",price:400},
+ {name:"ปลาน้ำแข็ง",emoji:"🐟",rarity:"epic",price:450},
+ {name:"ปลาสายฟ้า",emoji:"⚡",rarity:"epic",price:500},
+ {name:"ปลาทองคำ",emoji:"🐠",rarity:"epic",price:600},
+
+ {name:"ฉลามยักษ์",emoji:"🦈",rarity:"legendary",price:1500},
+ {name:"ปลาวาฬ",emoji:"🐋",rarity:"legendary",price:2000},
+ {name:"มังกรทะเล",emoji:"🐉",rarity:"legendary",price:3000},
+ {name:"ปลารุ้ง",emoji:"🌈",rarity:"legendary",price:5000},
+ {name:"ปลาตำนาน",emoji:"👑",rarity:"legendary",price:10000}
+];
+
+/* อัปเดต UI */
+
+function updateUI(){
+
+ document.getElementById("money").textContent=money;
+ document.getElementById("level").textContent=level;
+ document.getElementById("count").textContent=fishCount;
+
+ document.getElementById("shopLv").textContent=level;
+ document.getElementById("price").textContent=upgradePrice;
+
+ updateBag();
+}
+
+/* โยนเบ็ด */
+
+function cast(){
+
+ if(waiting)return;
+
+ waiting=true;
+ fishReady=false;
+
+ document.getElementById("castBtn").style.display="none";
+ document.getElementById("line").style.display="block";
+ document.getElementById("bobber").style.display="block";
+
+ document.getElementById("message").textContent=
+ "🌊 กำลังรอปลา...";
+
+ let time=Math.random()*4000+2000;
+
+ setTimeout(()=>{
+
+   if(!waiting)return;
+
+   fishReady=true;
+
+   document.getElementById("message").textContent=
+   "❗ ปลาเข้าแล้ว! กดจับเลย!";
+
+   document.getElementById("catchBtn").style.display="block";
+
+   setTimeout(()=>{
+
+     if(fishReady){
+
+       document.getElementById("message").textContent=
+       "💨 ปลาหนีไปแล้ว!";
+
+       reset();
+
+     }
+
+   },2200);
+
+ },time);
+}
+
+/* จับปลา */
+
+function catchFish(){
+
+ if(!fishReady)return;
+
+ fishReady=false;
+ waiting=false;
+
+ document.getElementById("catchBtn").style.display="none";
+
+ let fish=getRandomFish();
+
+ fishCount++;
+ money+=fish.price;
+
+ fishBag.push(fish);
+
+ document.getElementById("message").innerHTML=
+ `🎉 ได้ ${fish.emoji} ${fish.name}<br>
+ <span class="${fish.rarity}">${fish.rarity.toUpperCase()}</span>
+ <br>💰 +${fish.price}`;
+
+ resetLine();
+
+ checkLevel();
+
+ setTimeout(()=>{
+
+   document.getElementById("message").textContent=
+   "🎣 พร้อมตกปลาต่อ!";
+
+   document.getElementById("castBtn").style.display="block";
+
+ },1800);
+
+ updateUI();
+}
+
+/* สุ่มปลา */
+
+function getRandomFish(){
+
+ let r=Math.random()*100;
+
+ /*
+ Lv สูงช่วยเพิ่มโอกาสปลา Rare/Epic/Legendary
+ */
+
+ let legendaryChance=1+(level-1)*0.5;
+ let epicChance=8+(level-1)*1;
+ let rareChance=25+(level-1)*1;
+
+ if(r<legendaryChance){
+
+   return randomFrom(
+     fishes.filter(f=>f.rarity==="legendary")
+   );
+
+ }else if(r<legendaryChance+epicChance){
+
+   return randomFrom(
+     fishes.filter(f=>f.rarity==="epic")
+   );
+
+ }else if(r<legendaryChance+epicChance+rareChance){
+
+   return randomFrom(
+     fishes.filter(f=>f.rarity==="rare")
+   );
+
+ }else{
+
+   return randomFrom(
+     fishes.filter(f=>f.rarity==="common")
+   );
+
+ }
+}
+
+function randomFrom(arr){
+
+ return arr[Math.floor(Math.random()*arr.length)];
+
+}
+
+/* เลเวล */
+
+function checkLevel(){
+
+ let newLevel=Math.floor(fishCount/5)+1;
+
+ if(newLevel>level){
+
+   level=newLevel;
+
+   document.getElementById("message").innerHTML=
+   `🎊 LEVEL UP!<br>⭐ ตอนนี้ Lv.${level}`;
+
+ }
+
+}
+
+/* รีเซ็ต */
+
+function reset(){
+
+ waiting=false;
+ fishReady=false;
+
+ document.getElementById("catchBtn").style.display="none";
+
+ resetLine();
+
+ document.getElementById("castBtn").style.display="block";
+}
+
+function resetLine(){
+
+ document.getElementById("line").style.display="none";
+ document.getElementById("bobber").style.display="none";
+}
+
+/* ร้าน */
+
+function upgrade(){
+
+ if(money<upgradePrice){
+
+   alert("💰 เงินไม่พอ!");
+
+   return;
+ }
+
+ money-=upgradePrice;
+ level++;
+
+ upgradePrice=Math.floor(upgradePrice*1.8);
+
+ document.getElementById("message").textContent=
+ `🎉 อัปเกรดเบ็ดเป็น Lv.${level}!`;
+
+ updateUI();
+}
+
+/* กระเป๋า */
+
+function updateBag(){
+
+ let list=document.getElementById("fishList");
+
+ if(fishBag.length===0){
+
+   list.textContent="ยังไม่มีปลา";
+
+   return;
+ }
+
+ list.innerHTML="";
+
+ fishBag.slice().reverse().forEach(f=>{
+
+   let div=document.createElement("div");
+
+   div.className="card";
+
+   div.innerHTML=
+   `${f.emoji} <b>${f.name}</b>
+   <br>
+   <span class="${f.rarity}">
+   ${f.rarity.toUpperCase()}
+   </span>
+   — 💰${f.price}`;
+
+   list.appendChild(div);
+
+ });
+}
+
+/* เปิด/ปิดหน้าต่าง */
+
+function openPanel(id){
+
+ document.getElementById(id).style.display="block";
+
+}
+
+function closePanels(){
+
+ document.querySelectorAll(".panel").forEach(p=>{
+   p.style.display="none";
+ });
+
+}
+
+updateUI();
+
+</script>
+
+</body>
+</html>
+```
